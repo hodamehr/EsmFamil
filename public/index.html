@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>اسم‌وفامیل چالشی</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Vazirmatn:wght@400;600;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div>
+          <p class="eyebrow">مینی‌اپ گروهی</p>
+          <h1>اسم‌وفامیل چالشی</h1>
+        </div>
+        <div id="roomBadge" class="room-badge hidden"></div>
+      </header>
+
+      <main id="screen"></main>
+      <p id="toast" class="toast hidden"></p>
+      <div id="alertModal" class="modal hidden">
+        <div class="modal-card">
+          <h2>توجه</h2>
+          <p id="alertText"></p>
+          <button class="btn-primary" id="alertOk">متوجه شدم</button>
+        </div>
+      </div>
+    </div>
+    <script src="./app.js" type="module"></script>
+  </body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "name": "esm-famil-challenge",
+  "version": "1.0.0",
+  "description": "مینی‌اپ تلگرام بازی اسم‌وفامیل چالشی",
+  "type": "module",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node server/index.js",
+    "test": "node --test test/engine.test.js test/flow.test.js"
+  },
+  "keywords": [
+    "telegram",
+    "mini-app",
+    "esm-famil"
+  ],
+  "license": "ISC",
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "express": "^5.3.0",
+    "grammy": "^1.48.1",
+    "ws": "^8.23.4"
+  }
+}
