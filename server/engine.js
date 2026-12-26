@@ -739,6 +739,7 @@ export class GameRoom {
         ? {
             id: viewer.id,
             name: viewer.name,
+            isOwner: viewer.id === this.ownerId,
             submittedChallenges: viewer.submittedChallenges,
             needsChallengeReplace: viewer.needsChallengeReplace,
             notice:

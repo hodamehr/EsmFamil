@@ -87,6 +87,10 @@ function connect() {
     if (message.type === "joined") {
       state.roomCode = message.code;
       localStorage.setItem("ef_room", message.code);
+      if (!state.demoPlayers.length && message.playerId) {
+        state.playerId = message.playerId;
+        localStorage.setItem("ef_player_id", state.playerId);
+      }
       if (state.demoPlayers.length === 3 && message.playerId === state.demoPlayers[0].id) {
         sendAs(state.demoPlayers[1], { type: "join", code: message.code });
         sendAs(state.demoPlayers[2], { type: "join", code: message.code });
@@ -167,6 +171,16 @@ function currentName() {
     if (seat) return seat.name;
   }
   return state.name || "بازیکن";
+}
+
+function currentYouId() {
+  if (state.demoSeat) return state.demoSeat;
+  return state.game?.you?.id || state.playerId;
+}
+
+function viewerIsOwner(game) {
+  if (game?.you?.isOwner) return true;
+  return Boolean(game?.players?.some((player) => player.isYou && player.isOwner));
 }
 
 function remainingSeconds() {
@@ -323,12 +337,15 @@ function autoFillDemo(game) {
 }
 
 function renderLobby(game) {
-  const isOwner = game.ownerId === (state.demoSeat || state.playerId);
+  const isOwner = viewerIsOwner(game);
+  const waiting = Math.max(0, game.maxPlayers - game.players.length);
   screen.innerHTML = `
     ${demoBar()}
     <section class="card">
       <h2>اتاق ${game.code}</h2>
       <p class="muted">${game.players.length} از ${game.maxPlayers} بازیکن · ${game.rounds} دور · جان اولیه ${game.initialLives}</p>
+      <p>کد اتاق را برای بقیه بفرستید: <strong>${game.code}</strong></p>
+      ${waiting > 0 ? `<p class="muted">هنوز ${waiting} بازیکن باید وارد شوند. تا ${game.maxPlayers} نفر کامل نشود بازی شروع نمی‌شود.</p>` : `<p class="muted">همه بازیکن‌ها وارد شده‌اند.</p>`}
       ${playerList(game)}
       <div class="actions" style="margin-top:14px">
         ${isOwner ? `<button class="btn-primary" id="beginBtn">شروع ثبت چالش</button>` : `<p class="muted">منتظر سازنده بمانید.</p>`}
@@ -368,7 +385,7 @@ function renderChallenges(game) {
 }
 
 function renderReview(game) {
-  const isOwner = game.ownerId === (state.demoSeat || state.playerId);
+  const isOwner = viewerIsOwner(game);
   screen.innerHTML = `
     ${demoBar()}
     <section class="card">
@@ -393,7 +410,7 @@ function renderReview(game) {
 }
 
 function renderGame(game) {
-  const youId = state.demoSeat || state.playerId;
+  const youId = currentYouId();
   const turn = game.currentTurn;
   let body = "";
 
