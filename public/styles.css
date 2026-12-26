@@ -125,6 +125,11 @@ button {
   color: var(--teal);
 }
 
+.lobby-players-title {
+  margin: 16px 0 8px;
+  font-size: 16px;
+}
+
 .players { display: grid; gap: 8px; }
 .player {
   display: flex;

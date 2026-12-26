@@ -23,7 +23,7 @@ export function createRoom({ ownerId, ownerName, maxPlayers, rounds, telegramId,
   const room = new GameRoom({
     code,
     ownerId,
-    maxPlayers: Number(maxPlayers),
+    maxPlayers: maxPlayers == null || maxPlayers === "" ? undefined : Number(maxPlayers),
     rounds: Number(rounds),
   });
   room.bindChat(chatId);

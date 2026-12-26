@@ -30,7 +30,7 @@ test("three players can answer and vote through websocket", async () => {
   const b = await connect();
   const c = await connect();
 
-  a.send(JSON.stringify({ type: "create", playerId: "a", name: "آوا", maxPlayers: 3, rounds: 3 }));
+  a.send(JSON.stringify({ type: "create", playerId: "a", name: "آوا", rounds: 3 }));
   const joined = await waitFor(a, (message) => message.type === "joined");
   const code = joined.code;
 

@@ -221,13 +221,13 @@ function remainingSeconds() {
   return Math.max(0, Math.ceil((state.game.deadline - Date.now() + drift) / 1000));
 }
 
-function playerList(game) {
+function playerList(game, { lobby = false } = {}) {
   return `
     <div class="players">
-      ${game.players.map((player) => `
+      ${game.players.map((player, index) => `
         <div class="player ${player.eliminated || player.left ? "out" : ""} ${player.isYou ? "you" : ""}">
-          <strong>${player.name}${player.isOwner ? " · سازنده" : ""}</strong>
-          <span>جان ${player.lives} · امتیاز ${player.answerScore} · دور ${player.roundScore}</span>
+          <strong>${lobby ? `${index + 1}. ` : ""}${player.name}${player.isYou ? " · شما" : ""}${player.isOwner ? " · سازنده" : ""}</strong>
+          <span>${lobby ? "وارد شده" : `جان ${player.lives} · امتیاز ${player.answerScore} · دور ${player.roundScore}`}</span>
         </div>
       `).join("")}
     </div>
@@ -239,7 +239,7 @@ function renderHome() {
   screen.innerHTML = `
     <section class="card">
       <h2>ورود به بازی</h2>
-      <p class="muted">حداقل ۳ نفر، پیش‌فرض ۵ دور. پاسخ، رأی و چالش داخل همین مینی‌اپ انجام می‌شود.</p>
+      <p class="muted">هر کس خواست وارد می‌شود. بازی با حداقل ۳ نفر شروع می‌شود. پیش‌فرض ۵ دور است.</p>
       <label>نام شما</label>
       <input id="nameInput" value="${state.name}" placeholder="مثلاً سارا" />
       <div class="actions" style="margin-top:14px">
@@ -249,8 +249,7 @@ function renderHome() {
     </section>
     <section class="card">
       <h3>ساخت اتاق</h3>
-      <label>تعداد بازیکن</label>
-      <select id="maxPlayers">${[3,4,5,6,7,8].map((n) => `<option value="${n}">${n} نفر</option>`).join("")}</select>
+      <p class="muted">تعداد بازیکن از قبل تعیین نمی‌شود. تا وقتی ثبت چالش شروع نشده، دوستان می‌توانند وارد شوند.</p>
       <label>تعداد دور</label>
       <select id="rounds">
         <option value="3">۳ دور کوتاه</option>
@@ -277,7 +276,6 @@ function renderHome() {
     saveName();
     send({
       type: "create",
-      maxPlayers: Number(document.getElementById("maxPlayers").value),
       rounds: Number(document.getElementById("rounds").value),
     });
   };
@@ -304,7 +302,7 @@ async function startDemo() {
     { id: `${state.playerId}-c`, name: "بازیکن ۳" },
   ];
   state.demoSeat = state.demoPlayers[0].id;
-  send({ type: "create", maxPlayers: 3, rounds: 3, name: state.demoPlayers[0].name });
+  send({ type: "create", rounds: 3, name: state.demoPlayers[0].name });
 }
 
 function sendAs(player, payload) {
@@ -370,18 +368,25 @@ function autoFillDemo(game) {
 
 function renderLobby(game) {
   const isOwner = viewerIsOwner(game);
-  const waiting = Math.max(0, game.maxPlayers - game.players.length);
+  const missing = Math.max(0, 3 - game.players.length);
   screen.innerHTML = `
     ${demoBar()}
     <section class="card">
       <h2>اتاق ${game.code}</h2>
-      <p class="muted">${game.players.length} از ${game.maxPlayers} بازیکن · ${game.rounds} دور · جان اولیه ${game.initialLives}</p>
+      <p class="muted">${game.players.length} بازیکن · ${game.rounds} دور · جان اولیه ${game.initialLives}</p>
       <p>کد اتاق را برای بقیه بفرستید: <strong>${game.code}</strong></p>
-      ${waiting > 0 ? `<p class="muted">هنوز ${waiting} بازیکن باید وارد شوند. تا ${game.maxPlayers} نفر کامل نشود بازی شروع نمی‌شود.</p>` : `<p class="muted">همه بازیکن‌ها وارد شده‌اند.</p>`}
+      ${missing > 0
+        ? `<p class="muted">هنوز ${missing} بازیکن دیگر لازم است. هر کس خواست تا قبل از شروع وارد شود.</p>`
+        : `<p class="muted">حداقل ۳ نفر آمده‌اند. هر کس خواست هنوز می‌تواند وارد شود. وقتی آماده بودید ثبت چالش را شروع کنید.</p>`}
       <button class="btn-teal" id="shareRoomBtn" style="width:100%;margin-top:12px">فرستادن لینک اتاق در تلگرام</button>
-      ${playerList(game)}
+      <h3 class="lobby-players-title">افراد داخل اتاق</h3>
+      ${playerList(game, { lobby: true })}
       <div class="actions" style="margin-top:14px">
-        ${isOwner ? `<button class="btn-primary" id="beginBtn">شروع ثبت چالش</button>` : `<p class="muted">منتظر سازنده بمانید.</p>`}
+        ${isOwner
+          ? (missing > 0
+            ? `<p class="muted">برای شروع حداقل ۳ بازیکن لازم است.</p>`
+            : `<button class="btn-primary" id="beginBtn">شروع ثبت چالش</button>`)
+          : `<p class="muted">منتظر سازنده بمانید.</p>`}
         <button class="btn-secondary" id="leaveBtn">خروج</button>
       </div>
     </section>

@@ -13,6 +13,7 @@ export const VOTE_MS = 5_000;
 export const CHALLENGE_MS = 45_000;
 export const REVIVE_CHOICE_MS = 10_000;
 export const MIN_PLAYERS = 3;
+export const MAX_PLAYERS = 20;
 export const DEFAULT_ROUNDS = 5;
 export const LIFE_FINAL_VALUE = 2;
 export const MIN_CHALLENGE_LENGTH = 2;
@@ -52,11 +53,12 @@ export class GameRoom {
   constructor({
     code,
     ownerId,
-    maxPlayers,
+    maxPlayers = MAX_PLAYERS,
     rounds = DEFAULT_ROUNDS,
     rng = Math.random,
   }) {
-    if (maxPlayers < MIN_PLAYERS) {
+    const roomLimit = Number(maxPlayers) || MAX_PLAYERS;
+    if (roomLimit < MIN_PLAYERS) {
       throw new GameError("بازی حداقل ۳ بازیکن لازم دارد.");
     }
     if (rounds < 3 || rounds > 7) {
@@ -65,7 +67,7 @@ export class GameRoom {
 
     this.code = code;
     this.ownerId = ownerId;
-    this.maxPlayers = maxPlayers;
+    this.maxPlayers = Math.min(roomLimit, MAX_PLAYERS);
     this.rounds = rounds;
     this.rng = rng;
     this.phase = "lobby";
@@ -138,7 +140,10 @@ export class GameRoom {
   }
 
   requiredChallenges() {
-    return challengesPerPlayer(this.rounds, this.maxPlayers);
+    const playerCount = this.phase === "lobby"
+      ? Math.max(this.players.length, MIN_PLAYERS)
+      : this.players.length;
+    return challengesPerPlayer(this.rounds, playerCount);
   }
 
   startChallengePhase(actorId) {
@@ -147,9 +152,7 @@ export class GameRoom {
     if (this.players.length < MIN_PLAYERS) {
       throw new GameError("حداقل ۳ بازیکن لازم است.");
     }
-    if (this.players.length !== this.maxPlayers) {
-      throw new GameError("هنوز همه بازیکنان وارد نشده‌اند.");
-    }
+    this.maxPlayers = this.players.length;
     this.phase = "challenges";
     this.pushLog("ثبت چالش‌ها شروع شد.");
   }

@@ -38,6 +38,26 @@ test("challenge count and lives follow the rules", () => {
   assert.equal(votesNeeded(3), 2);
 });
 
+test("lobby starts with whoever joined once at least three are in", () => {
+  const room = new GameRoom({
+    code: "OPEN",
+    ownerId: "p1",
+    rounds: 3,
+    rng: () => 0,
+  });
+  room.addPlayer({ id: "p1", name: "یک" });
+  room.addPlayer({ id: "p2", name: "دو" });
+  assert.throws(() => room.startChallengePhase("p1"), /حداقل ۳ بازیکن/);
+  room.addPlayer({ id: "p3", name: "سه" });
+  room.addPlayer({ id: "p4", name: "چهار" });
+  assert.equal(room.players.length, 4);
+  assert.equal(room.requiredChallenges(), 2);
+  room.startChallengePhase("p1");
+  assert.equal(room.phase, "challenges");
+  assert.equal(room.maxPlayers, 4);
+  assert.throws(() => room.addPlayer({ id: "p5", name: "پنج" }), /ورود فقط قبل از شروع/);
+});
+
 test("short two-letter challenges are accepted", () => {
   const room = makeRoom();
   room.startChallengePhase("p1");
