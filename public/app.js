@@ -61,15 +61,30 @@ async function loadConfig() {
     const config = await response.json();
     state.botUsername = config.botUsername || "";
     state.telegramReady = Boolean(config.telegramReady);
+    if (state.game?.phase === "lobby") render();
   } catch {
     state.telegramReady = false;
   }
+}
+
+function inviteCode() {
+  const fromStart = String(tg?.initDataUnsafe?.start_param || "");
+  const fromQuery = new URLSearchParams(location.search).get("room") || "";
+  const code = (fromStart || fromQuery).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  return code.length === 4 ? code : "";
 }
 
 function connect() {
   const protocol = location.protocol === "https:" ? "wss" : "ws";
   state.ws = new WebSocket(`${protocol}://${location.host}/ws`);
   state.ws.addEventListener("open", () => {
+    const invited = inviteCode();
+    if (invited) {
+      state.roomCode = "";
+      localStorage.removeItem("ef_room");
+      send({ type: "join", code: invited });
+      return;
+    }
     if (state.roomCode) send({ type: "sync", code: state.roomCode });
     else render();
   });
@@ -147,6 +162,23 @@ function sendChallengeText() {
     return;
   }
   send({ type: "challenge_text", text });
+}
+
+function roomInviteLink(code) {
+  if (state.botUsername) return `https://t.me/${state.botUsername}?startapp=${code}`;
+  return `${location.origin}/?room=${code}`;
+}
+
+function shareRoom(code) {
+  const link = roomInviteLink(code);
+  const text = `بیا اسم‌وفامیل چالشی بازی کنیم.\nکد اتاق: ${code}`;
+  if (typeof tg?.shareURL === "function") {
+    tg.shareURL(link, text);
+    return;
+  }
+  const share = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+  if (tg?.openTelegramLink) tg.openTelegramLink(share);
+  else window.open(share, "_blank");
 }
 
 function openTelegramChallengeSend() {
@@ -346,6 +378,7 @@ function renderLobby(game) {
       <p class="muted">${game.players.length} از ${game.maxPlayers} بازیکن · ${game.rounds} دور · جان اولیه ${game.initialLives}</p>
       <p>کد اتاق را برای بقیه بفرستید: <strong>${game.code}</strong></p>
       ${waiting > 0 ? `<p class="muted">هنوز ${waiting} بازیکن باید وارد شوند. تا ${game.maxPlayers} نفر کامل نشود بازی شروع نمی‌شود.</p>` : `<p class="muted">همه بازیکن‌ها وارد شده‌اند.</p>`}
+      <button class="btn-teal" id="shareRoomBtn" style="width:100%;margin-top:12px">فرستادن لینک اتاق در تلگرام</button>
       ${playerList(game)}
       <div class="actions" style="margin-top:14px">
         ${isOwner ? `<button class="btn-primary" id="beginBtn">شروع ثبت چالش</button>` : `<p class="muted">منتظر سازنده بمانید.</p>`}
@@ -355,6 +388,7 @@ function renderLobby(game) {
   `;
   const beginBtn = document.getElementById("beginBtn");
   if (beginBtn) beginBtn.onclick = () => send({ type: "begin_challenges" });
+  document.getElementById("shareRoomBtn").onclick = () => shareRoom(game.code);
   document.getElementById("leaveBtn").onclick = leaveRoom;
 }
 

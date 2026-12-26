@@ -101,9 +101,16 @@ export async function startTelegramBot({ token, webAppUrl, onChallengeMedia, onC
       await ctx.reply("عکس، صدا یا متن چالش را همین‌جا برای ربات بفرستید. فایل روی سرورهای تلگرام می‌ماند.");
       return;
     }
-    const keyboard = new InlineKeyboard().webApp("ورود به اسم‌وفامیل چالشی", webAppUrl);
+    const roomCode = payload.toUpperCase().replace(/[^A-Z0-9]/g, "");
+    const appUrl = roomCode.length === 4 ? `${webAppUrl.replace(/\/$/, "")}?room=${roomCode}` : webAppUrl;
+    const keyboard = new InlineKeyboard().webApp(
+      roomCode.length === 4 ? "ورود به اتاق" : "ورود به اسم‌وفامیل چالشی",
+      appUrl,
+    );
     await ctx.reply(
-      "به اسم‌وفامیل چالشی خوش آمدید.\nبرای ساخت یا ورود به بازی، مینی‌اپ را باز کنید.",
+      roomCode.length === 4
+        ? `برای ورود به اتاق ${roomCode} مینی‌اپ را باز کنید.`
+        : "به اسم‌وفامیل چالشی خوش آمدید.\nبرای ساخت یا ورود به بازی، مینی‌اپ را باز کنید.",
       { reply_markup: keyboard },
     );
   });
